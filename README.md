@@ -175,7 +175,7 @@ plant-disease-detection-using-Esp32-CAM/
 | A laptop or PC | To open the dashboard on the same Wi-Fi |
 
 <p align="center">
-  <img src="docs/images/hardware-setup.jpg" alt="ESP32-CAM hardware setup" width="600">
+  <img src="docs/images/hardware-setup.png" alt="ESP32-CAM hardware setup" width="600">
 </p>
 
 ---
@@ -272,7 +272,7 @@ With `--poll` running, call `POST /capture-request` (from the `/docs` page) and 
 3. After a few seconds the result card shows the photo, the verdict, the confidence and the probability of each class.
 
 <p align="center">
-  <img src="docs/images/dashboard-demo.png" alt="Result card on the dashboard" width="700">
+  <img src="docs/images/dashboard-demo.jpeg" alt="Result card on the dashboard" width="700">
 </p>
 
 ---
