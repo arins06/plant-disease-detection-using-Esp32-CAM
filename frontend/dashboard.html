@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plant Disease Monitor</title>
+<style>
+  :root {
+    --bg: #f4f6f4; --card: #ffffff; --text: #1d2a1f; --muted: #66756a; --line: #dfe5e0;
+    --green: #1f8a4c; --green-bg: #e3f4ea; --red: #c0392b; --red-bg: #fbe7e4;
+    --amber: #b7791f; --amber-bg: #fcf1db; --accent: #1f6f43; --btn-text: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121712; --card: #1b221c; --text: #e6efe8; --muted: #93a498; --line: #2c372e;
+      --green: #4cc27f; --green-bg: #17331f; --red: #ff7b6b; --red-bg: #3a1c19;
+      --amber: #f0b44c; --amber-bg: #3a2d12; --accent: #4cc27f; --btn-text: #0c140e;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+           padding: 14px 20px; border-bottom: 1px solid var(--line); background: var(--card); }
+  h1 { font-size: 18px; margin: 0; }
+  .pills { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill { font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .pill.ok { color: var(--green); background: var(--green-bg); border-color: transparent; }
+  .pill.bad { color: var(--red); background: var(--red-bg); border-color: transparent; }
+  .pill.wait { color: var(--amber); background: var(--amber-bg); border-color: transparent; }
+  main { max-width: 1100px; margin: 0 auto; padding: 18px; display: grid; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .card h2 { font-size: 14px; margin: 0 0 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .settings { display: grid; gap: 10px; grid-template-columns: 1fr 1fr auto; align-items: end; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  input { width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--line);
+          background: var(--bg); color: var(--text); font: inherit; }
+  button { font: inherit; border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer;
+           background: var(--accent); color: var(--btn-text); font-weight: 600; }
+  button.secondary { background: transparent; color: var(--text); border: 1px solid var(--line); font-weight: 500; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .grid { display: grid; gap: 16px; grid-template-columns: 1.2fr 1fr; }
+  .video { position: relative; background: #000; border-radius: 10px; overflow: hidden; aspect-ratio: 4 / 3; }
+  .video img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+             text-align: center; padding: 20px; color: #cfd8d2; font-size: 14px; background: rgba(0,0,0,.55); }
+  .overlay[hidden] { display: none; }
+  .actions { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+  #capture { font-size: 16px; padding: 12px 22px; }
+  #msg { color: var(--muted); font-size: 14px; }
+  .banner { padding: 10px 14px; border-radius: 8px; background: var(--amber-bg); color: var(--amber); font-size: 14px; }
+  .badge { display: inline-block; font-size: 20px; font-weight: 700; padding: 8px 14px; border-radius: 10px; margin: 6px 0; }
+  .badge.healthy { background: var(--green-bg); color: var(--green); }
+  .badge.diseased { background: var(--red-bg); color: var(--red); }
+  .badge.uncertain { background: var(--amber-bg); color: var(--amber); }
+  .photo { width: 100%; border-radius: 10px; background: var(--bg); aspect-ratio: 4 / 3; object-fit: contain; }
+  .bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .bar > span { display: block; height: 100%; background: var(--accent); }
+  .row { display: grid; grid-template-columns: 110px 1fr 48px; gap: 8px; align-items: center; font-size: 13px; margin-top: 6px; }
+  .row span:last-child { text-align: right; color: var(--muted); }
+  .muted { color: var(--muted); font-size: 13px; }
+  .empty { color: var(--muted); padding: 30px 0; text-align: center; }
+  ul.history { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  ul.history li { display: flex; gap: 10px; align-items: center; justify-content: space-between;
+                  padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; }
+  .tag { font-size: 12px; padding: 2px 8px; border-radius: 99px; }
+  .tag.healthy { background: var(--green-bg); color: var(--green); }
+  .tag.diseased { background: var(--red-bg); color: var(--red); }
+  .tag.uncertain { background: var(--amber-bg); color: var(--amber); }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } .settings { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Plant Disease Monitor</h1>
+  <div class="pills">
+    <span class="pill" id="pill-backend">Backend: checking</span>
+    <span class="pill" id="pill-video">Video: not connected</span>
+  </div>
+</header>
+
+<main>
+  <div id="https-warning" class="banner" hidden>
+    This page is open over https, so the browser will block the live video from the ESP32 (it is plain http).
+    Open the file directly from your laptop, or run <code>python -m http.server 5500</code> in this folder and visit
+    <code>http://localhost:5500/dashboard.html</code>.
+  </div>
+
+  <section class="card">
+    <h2>Connection</h2>
+    <div class="settings">
+      <div>
+        <label for="backend">Backend URL (Render)</label>
+        <input id="backend" value="https://plant-disease-backend-62on.onrender.com" spellcheck="false">
+      </div>
+      <div>
+        <label for="espip">ESP32-CAM IP address (shown in the Serial Monitor)</label>
+        <input id="espip" placeholder="192.168.1.50" spellcheck="false">
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button id="save">Save &amp; connect</button>
+        <button id="wake" class="secondary" title="Free Render servers sleep when idle">Wake server</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Live camera</h2>
+      <div class="video">
+        <img id="video" alt="Live video from the ESP32-CAM">
+        <div class="overlay" id="video-overlay">Enter the ESP32 IP address and press Save &amp; connect</div>
+      </div>
+      <div class="actions">
+        <button id="capture" disabled>Capture &amp; analyse</button>
+        <span id="msg">Connect to the backend first.</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Result</h2>
+      <div id="result-empty" class="empty">No result yet. Press Capture.</div>
+      <div id="result" hidden>
+        <img id="photo" class="photo" alt="Last captured photo">
+        <div><span id="badge" class="badge"></span></div>
+        <div class="muted" id="guess"></div>
+        <div style="margin-top:10px">
+          <div class="row"><span>Confidence</span><div class="bar"><span id="conf-bar"></span></div><span id="conf-text"></span></div>
+        </div>
+        <div id="probs" style="margin-top:10px"></div>
+        <div class="muted" id="when" style="margin-top:10px"></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>History (this session)</h2>
+    <div id="history-empty" class="empty">Nothing yet.</div>
+    <ul id="history" class="history"></ul>
+  </section>
+</main>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+
+// ---- saved settings (localStorage can be unavailable, so always guard it) ----
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } },
+};
+
+let backend = "";
+let espIp = "";
+let lastId = null;          // id of the newest result we have shown
+let awaiting = false;       // true after pressing Capture until a result arrives
+let requestedAt = 0;
+let serverStatus = "idle";  // idle | requested | capturing
+let pollTimer = null, pollBusy = false, healthBusy = false, healthTimer = null;
+const history = [];
+
+function normalizeUrl(u) {
+  u = u.trim().replace(/\/+$/, "");
+  if (u && !/^https?:\/\//i.test(u)) u = "https://" + u;
+  return u;
+}
+
+async function api(path, options = {}, timeoutMs = 15000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(backend + path, Object.assign({}, options, { signal: ctrl.signal }));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function setPill(id, cls, text) {
+  const el = $(id);
+  el.className = "pill " + cls;
+  el.textContent = text;
+}
+function setMsg(text) { $("msg").textContent = text; }
+
+// ------------------------------------------------------------ backend health
+async function checkHealth(long) {
+  if (!backend || healthBusy) return;
+  healthBusy = true;
+  setPill("pill-backend", "wait", long ? "Backend: waking up (up to 1 min)" : "Backend: checking");
+  try {
+    const r = await api("/health", {}, long ? 90000 : 20000);
+    const d = await r.json();
+    if (r.ok && d.model_loaded) {
+      setPill("pill-backend", "ok", "Backend: online");
+      if (long) setMsg("Server is awake.");
+    } else {
+      setPill("pill-backend", "bad", "Backend: model not loaded");
+    }
+  } catch (e) {
+    setPill("pill-backend", "bad", "Backend: not reachable (sleeping?)");
+  } finally {
+    healthBusy = false;
+  }
+}
+
+// -------------------------------------------------------------- live video
+function connectVideo() {
+  const img = $("video"), overlay = $("video-overlay");
+  if (!espIp) {
+    overlay.hidden = false;
+    overlay.textContent = "Enter the ESP32 IP address and press Save & connect";
+    setPill("pill-video", "", "Video: not connected");
+    return;
+  }
+  overlay.hidden = false;
+  overlay.textContent = "Connecting to the camera...";
+  setPill("pill-video", "wait", "Video: connecting");
+  img.onload = () => { overlay.hidden = true; setPill("pill-video", "ok", "Video: live"); };
+  img.onerror = () => {
+    overlay.hidden = false;
+    overlay.textContent = "Cannot reach the camera. Check the IP address, that the ESP32 is powered, and that this laptop is on the same Wi-Fi.";
+    setPill("pill-video", "bad", "Video: offline");
+  };
+  img.src = "http://" + espIp + ":81/stream?t=" + Date.now();
+  setTimeout(() => {
+    if (img.naturalWidth === 0 && !overlay.hidden) {
+      overlay.textContent = "No video yet. Check the IP address and Wi-Fi, then press Save & connect again.";
+      setPill("pill-video", "bad", "Video: no signal");
+    }
+  }, 10000);
+}
+
+// ------------------------------------------------------------------ capture
+async function capture() {
+  $("capture").disabled = true;
+  setMsg("Sending capture request...");
+  try {
+    const r = await api("/capture-request", { method: "POST" }, 90000);
+    if (r.status === 409) {
+      setMsg("A capture is already in progress. Following it...");
+    } else if (!r.ok) {
+      throw new Error("HTTP " + r.status);
+    } else {
+      awaiting = true;
+      requestedAt = Date.now();
+      setMsg("Request sent. Waiting for the ESP32 to pick it up...");
+    }
+    poll();
+  } catch (e) {
+    setMsg("Could not reach the backend. Press Wake server and try again.");
+    $("capture").disabled = false;
+  }
+}
+
+// -------------------------------------------------------------------- poll
+async function poll() {
+  if (!backend || pollBusy) return;
+  pollBusy = true;
+  try {
+    const r = await api("/latest", {}, 10000);
+    const d = await r.json();
+    serverStatus = d.status;
+    setPill("pill-backend", "ok", "Backend: online");
+
+    if (d.result && d.result.id !== lastId) {
+      lastId = d.result.id;
+      renderResult(d.result);
+      addHistory(d.result);
+      if (awaiting) { awaiting = false; setMsg("Result received."); }
+    }
+
+    if (serverStatus === "requested") {
+      setMsg("Waiting for the ESP32 to pick up the request...");
+    } else if (serverStatus === "capturing") {
+      setMsg("The ESP32 is taking and sending the photo...");
+    } else if (awaiting && Date.now() - requestedAt > 4000) {
+      awaiting = false;
+      setMsg("No photo arrived. Is the ESP32 powered and connected to Wi-Fi? Check its Serial Monitor.");
+    }
+    $("capture").disabled = serverStatus !== "idle";
+  } catch (e) {
+    setPill("pill-backend", "bad", "Backend: not reachable");
+    $("capture").disabled = true;
+  } finally {
+    pollBusy = false;
+  }
+}
+
+function startPolling() {
+  clearInterval(pollTimer);
+  clearInterval(healthTimer);
+  poll();
+  pollTimer = setInterval(poll, 1500);
+}
+
+// ---------------------------------------------------------------- rendering
+function verdict(r) {
+  if (r.uncertain) return { cls: "uncertain", text: "Uncertain - retake photo" };
+  if (r.healthy) return { cls: "healthy", text: "Healthy" };
+  return { cls: "diseased", text: "Diseased: " + r.disease };
+}
+
+function renderResult(r) {
+  $("result-empty").hidden = true;
+  $("result").hidden = false;
+  $("photo").src = backend + r.image_url;
+
+  const v = verdict(r);
+  const badge = $("badge");
+  badge.className = "badge " + v.cls;
+  badge.textContent = v.text;
+  $("guess").textContent = r.uncertain
+    ? "Best guess: " + r.disease + " (" + Math.round(r.confidence * 100) + "%). The model is not sure, so try a closer, sharper, well-lit photo."
+    : "";
+
+  const pct = Math.round(r.confidence * 100);
+  $("conf-bar").style.width = pct + "%";
+  $("conf-text").textContent = pct + "%";
+
+  const probs = $("probs");
+  probs.textContent = "";
+  Object.entries(r.probabilities).sort((a, b) => b[1] - a[1]).forEach(([name, p]) => {
+    const row = document.createElement("div");
+    row.className = "row";
+    const n = document.createElement("span"); n.textContent = name;
+    const bar = document.createElement("div"); bar.className = "bar";
+    const fill = document.createElement("span"); fill.style.width = Math.round(p * 100) + "%";
+    bar.appendChild(fill);
+    const val = document.createElement("span"); val.textContent = Math.round(p * 100) + "%";
+    row.append(n, bar, val);
+    probs.appendChild(row);
+  });
+
+  $("when").textContent = "Captured " + new Date(r.timestamp).toLocaleString() + "  |  #" + r.id;
+}
+
+function addHistory(r) {
+  history.unshift(r);
+  if (history.length > 10) history.pop();
+  const ul = $("history");
+  ul.textContent = "";
+  $("history-empty").hidden = history.length > 0;
+  history.forEach((h) => {
+    const v = verdict(h);
+    const li = document.createElement("li");
+    const left = document.createElement("span");
+    left.textContent = "#" + h.id + "  " + new Date(h.timestamp).toLocaleTimeString() + "  " +
+                       h.disease + " (" + Math.round(h.confidence * 100) + "%)";
+    const tag = document.createElement("span");
+    tag.className = "tag " + v.cls;
+    tag.textContent = v.text;
+    li.append(left, tag);
+    ul.appendChild(li);
+  });
+}
+
+// --------------------------------------------------------------------- init
+function applySettings() {
+  backend = normalizeUrl($("backend").value);
+  espIp = $("espip").value.trim().replace(/^https?:\/\//i, "").replace(/[:\/].*$/, "");
+  $("backend").value = backend;
+  $("espip").value = espIp;
+  store.set("plant.backend", backend);
+  store.set("plant.espip", espIp);
+  lastId = null;
+  connectVideo();
+  checkHealth(false);
+  startPolling();
+  healthTimer = setInterval(() => checkHealth(false), 30000);
+  setMsg("Connected. Press Capture when the leaf is in view.");
+}
+
+$("save").addEventListener("click", applySettings);
+$("wake").addEventListener("click", () => { backend = normalizeUrl($("backend").value); checkHealth(true); });
+$("capture").addEventListener("click", capture);
+
+if (location.protocol === "https:") $("https-warning").hidden = false;
+
+const savedBackend = store.get("plant.backend");
+const savedIp = store.get("plant.espip");
+if (savedBackend) $("backend").value = savedBackend;
+if (savedIp) $("espip").value = savedIp;
+applySettings();
+</script>
+</body>
+</html>
