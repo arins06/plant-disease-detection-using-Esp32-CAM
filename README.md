@@ -15,17 +15,7 @@
 
 </div>
 
----
 
-## 📸 Demo
-
-<p align="center">
-  <img src="docs/images/dashboard-demo.png" alt="Dashboard showing live camera feed and a disease prediction" width="850">
-</p>
-
-Press **Capture & analyse** on the dashboard → the ESP32-CAM takes a photo → the cloud AI model checks it → the dashboard shows **Healthy**, **Diseased (disease name)** or **Uncertain**, with a confidence score.
-
----
 
 ## 📑 Table of contents
 
